@@ -2,7 +2,12 @@
 
 yt-dlp를 아이폰 앱 안에서 직접 실행해 유튜브 영상(MP4)을 아이폰에 저장하는 개인용 앱입니다. 영상 한 개나 재생목록 전체를 받을 수 있습니다. App Store 배포용이 아니라 Xcode로 본인 아이폰에 설치해서 씁니다.
 
-<p align="center"><img src="docs/screenshot.png" alt="앱 화면" width="280"></p>
+<p align="center">
+  <img src="docs/screenshot.png" alt="앱 첫 화면" width="260">
+  <img src="docs/screenshot-progress.png" alt="다운로드 진행 화면" width="260">
+</p>
+
+<sub>진행 화면은 Blender Foundation의 CC-BY 영상 「Big Buck Bunny」를 받는 모습입니다.</sub>
 
 ## 설치
 
