@@ -16,6 +16,49 @@ yt-dlp를 아이폰 앱 안에서 직접 실행해 유튜브 영상(MP4)을 아�
 3. `project.yml`의 `PRODUCT_BUNDLE_IDENTIFIER`와 `DEVELOPMENT_TEAM`을 본인 값으로 바꾸고 `xcodegen generate`를 다시 실행합니다(또는 Xcode의 Signing & Capabilities에서 바꿉니다).
 4. 아이폰을 연결해 Xcode에서 실행합니다. 무료 Apple ID로 설치한 앱은 7일 뒤 열리지 않으므로 그때 다시 설치합니다.
 
+## IPA 만들기
+
+Xcode에서 바로 실행하지 않고 `.ipa` 파일로 설치하고 싶을 때의 방법입니다. 위 설치 2~3단계(`setup.sh`, 번들 ID·팀 변경)를 먼저 마칩니다.
+
+```sh
+xcodegen generate
+xcodebuild -project YTDownloader.xcodeproj -scheme YTDownloader \
+  -destination 'generic/platform=iOS' -archivePath build/ar/YT.xcarchive \
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES -allowProvisioningUpdates archive
+xcodebuild -exportArchive -archivePath build/ar/YT.xcarchive \
+  -exportPath build/ar/out -exportOptionsPlist build/export.plist -allowProvisioningUpdates
+cp build/ar/out/YTDownloader.ipa build/
+```
+
+`build/export.plist`는 직접 만드는 개발용 서명 설정 파일입니다(`build/`가 git 제외라 저장소에는 없습니다). `teamID`에는 본인 팀 ID를 씁니다.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>method</key><string>debugging</string>
+  <key>teamID</key><string>팀ID</string>
+  <key>signingStyle</key><string>automatic</string>
+</dict></plist>
+```
+
+- `Install Python stdlib` 단계 때문에 `ARCHS`는 하나(`arm64`)만 지정해야 합니다.
+- 결과물은 `build/YTDownloader.ipa`(약 26MB)이고 `build/`는 git에서 제외됩니다.
+- 개발용 서명이라 프로비저닝 프로파일에 등록된 기기에만 설치됩니다. 다른 사람에게 배포하려면 유료 개발자 계정의 Ad Hoc 서명이나 TestFlight가 필요합니다.
+
+## AltServer로 설치하기
+
+Xcode 없이 `.ipa`만으로 아이폰에 넣는 방법입니다. 무료 Apple ID로도 됩니다.
+
+1. Mac에 [AltServer](https://altstore.io)를 설치해 실행하고, 아이폰을 USB로 연결해 "이 컴퓨터를 신뢰"합니다. 아이폰 화면은 켜 두고, Mac과 같은 Wi‑Fi에 있어야 합니다.
+2. 메뉴바의 AltServer 아이콘 > **Sideload .ipa…** > 본인 아이폰을 고릅니다.
+3. 파일 선택 창에서 `⌘⇧G`를 누르고 `build/YTDownloader.ipa`의 경로를 입력해 엽니다.
+4. Apple ID와 비밀번호를 입력하고 **Install**을 누릅니다. 2단계 인증 코드가 뜨면 입력합니다. 이 정보는 Apple 인증에만 쓰이고 AltServer에 저장되지 않습니다.
+5. 처음 설치한 경우 아이폰의 설정 > 일반 > VPN 및 기기 관리에서 본인 Apple ID 개발자 앱을 신뢰합니다.
+
+- AltServer가 Apple ID로 앱을 다시 서명하므로 무료 계정은 7일마다 갱신해야 합니다. 아이폰에 AltStore를 설치해 두면 같은 Wi‑Fi에서 자동으로 갱신됩니다.
+- AltServer에는 명령줄이 없어서 설치 과정을 스크립트로 완전히 자동화하기는 어렵습니다. 메뉴 조작은 macOS의 손쉬운 사용 권한이 있으면 AppleScript로 할 수 있지만, Apple ID 입력은 직접 해야 합니다.
+
 ## 사용법
 
 - 주소창에 영상 또는 재생목록 주소를 넣고(붙여넣기 버튼 사용 가능) **다운로드**를 누릅니다.
