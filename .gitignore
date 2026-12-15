@@ -3,3 +3,4 @@ App/app/yt_dlp/
 *.xcodeproj
 xcuserdata/
 .DS_Store
+build/
