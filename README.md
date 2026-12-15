@@ -26,4 +26,4 @@ yt-dlp를 아이폰 앱 안에서 직접 실행해 유튜브 영상(MP4)을 아�
 
 ## 라이선스
 
-yt-dlp는 Unlicense, Python과 BeeWare Python-Apple-support는 각 프로젝트의 라이선스를 따릅니다. `App/app/cacert.pem`은 Mozilla CA 목록(certifi)입니다.
+이 프로젝트의 코드는 [MIT 라이선스](LICENSE)입니다. 앱에 포함해서 쓰는 외부 구성요소는 각자의 라이선스를 따릅니다: yt-dlp는 Unlicense, Python과 BeeWare Python-Apple-support는 각 프로젝트의 라이선스입니다. `App/app/cacert.pem`은 Mozilla CA 목록(certifi)입니다.

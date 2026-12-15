@@ -15,6 +15,7 @@ yt-dlp를 앱 프로세스 안의 임베디드 Python에서 실행하는 개인�
 | `App/Sources/Bridging-Header.h` | 필요한 Python C API 8개만 직접 선언 |
 | `App/app/runner.py` | yt-dlp를 `YoutubeDL`로 직접 호출. 재생목록 순회, 진행 상황을 JSON 줄로 로그 파일에 기록 |
 | `App/app/cacert.pem` | Mozilla CA 번들(certifi에서 복사). iOS의 Python에는 CA가 없어서 필요 |
+| `LICENSE` | MIT 라이선스(저작권자는 GitHub 계정 이름 youngjae798) |
 | `App/Assets.xcassets` | 앱 아이콘(YouTube 로고 모양 + 아래 화살표, 1024px 한 장) |
 
 git에서 제외하는 것(`.gitignore`): `Support/`와 `App/app/yt_dlp/`(setup.sh가 채움), `*.xcodeproj`, `xcuserdata/`.
