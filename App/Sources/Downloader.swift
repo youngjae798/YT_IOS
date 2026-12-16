@@ -93,6 +93,13 @@ final class Downloader: ObservableObject {
         Task { await tail(logPath) }
     }
 
+    /// 초기화 버튼: 로그를 지운다. 다운로드 중이 아니면 상태 문구·진행률·완료 파일도 비운다.
+    func clearScreen() {
+        log = []
+        guard !running else { return }
+        status = ""; progress = 0; finishedFile = nil
+    }
+
     /// 중지: 지금 받는 영상과 남은 영상을 모두 멈춘다. 이미 끝난 영상은 그대로 저장된다.
     func stop() {
         guard running, !stopping else { return }

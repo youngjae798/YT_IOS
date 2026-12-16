@@ -14,7 +14,7 @@ struct ContentView: View {
                 HStack(spacing: 0) {
                     Button("붙여넣기") { url = UIPasteboard.general.string ?? url }
                     Text("     ")
-                    Button("초기화") { url = "" }
+                    Button("초기화") { url = ""; dl.clearScreen() }
                     Spacer()
                 }
                 TextField("유튜브 영상 또는 재생목록 주소", text: $url)
