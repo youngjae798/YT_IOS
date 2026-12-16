@@ -14,6 +14,8 @@ final class Downloader: ObservableObject {
     @Published var log: [String] = []
     @Published var finishedFile: URL?
     @Published var stopping = false
+    @Published var savedVideos: [URL] = []   // 이번에 저장한 mp4들(음성 추출 대상)
+    @Published var converting = false
 
     private var total = 1, current = 1
     private var saved = 0, failed = 0
@@ -48,7 +50,7 @@ final class Downloader: ObservableObject {
     /// 선택한 폴더가 있으면 파일을 그곳으로 옮긴다. 실패하면 앱 폴더에 그대로 두고 이유를 로그에 남긴다.
     private func store(_ file: URL) {
         saved += 1
-        guard let folder = Self.resolveFolder() else { finishedFile = file; return }
+        guard let folder = Self.resolveFolder() else { finishedFile = file; savedVideos.append(file); return }
         let ok = folder.startAccessingSecurityScopedResource()
         defer { if ok { folder.stopAccessingSecurityScopedResource() } }
         let dest = folder.appendingPathComponent(file.lastPathComponent)
@@ -57,22 +59,58 @@ final class Downloader: ObservableObject {
             try FileManager.default.copyItem(at: file, to: dest)
             try? FileManager.default.removeItem(at: file)
             folderNote = " - \(folder.lastPathComponent) 폴더에 저장"
-            finishedFile = dest
+            finishedFile = dest; savedVideos.append(dest)
         } catch {
             folderNote = " (선택한 폴더에 저장하지 못해 앱 폴더에 남겼습니다)"
             log.append("폴더 저장 실패: \(error.localizedDescription)")
-            finishedFile = file
+            finishedFile = file; savedVideos.append(file)
+        }
+    }
+
+    /// 저장한 mp4들을 LAME으로 MP3로 바꿔 같은 위치에 저장하고, 성공한 mp4는 지운다.
+    func convertAudio() {
+        guard !running, !converting, !savedVideos.isEmpty else { return }
+        converting = true
+        let videos = savedVideos
+        Task {
+            var ok = 0
+            var done = Set<URL>()
+            for (n, video) in videos.enumerated() {
+                status = "MP3 변환 중... (\(n + 1)/\(videos.count))"
+                let dir = video.deletingLastPathComponent()
+                // 선택한 폴더 안의 파일이면 폴더 접근 권한이 필요하다
+                let folder = Self.resolveFolder()
+                let scoped = folder?.startAccessingSecurityScopedResource() ?? false
+                defer { if scoped { folder?.stopAccessingSecurityScopedResource() } }
+                let name = video.deletingPathExtension().lastPathComponent + ".mp3"
+                let tmp = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(name)
+                do {
+                    try await Mp3Encoder.encode(from: video, to: tmp)
+                    let dest = dir.appendingPathComponent(name)
+                    try? FileManager.default.removeItem(at: dest)
+                    try FileManager.default.copyItem(at: tmp, to: dest)
+                    try? FileManager.default.removeItem(at: tmp)
+                    try? FileManager.default.removeItem(at: video)   // mp4는 지우고 mp3만 남긴다
+                    finishedFile = dest; ok += 1; done.insert(video)
+                } catch {
+                    try? FileManager.default.removeItem(at: tmp)
+                    log.append("\(name): \(error.localizedDescription) (mp4는 남겨 두었습니다)")
+                }
+            }
+            savedVideos.removeAll { done.contains($0) }
+            status = "MP3 변환 완료 (\(videos.count)개 중 \(ok)개, mp4는 삭제)"
+            converting = false
         }
     }
 
     static var docs: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
 
     func start(url: String) {
-        guard !running else { return }
+        guard !running, !converting else { return }
         guard url.range(of: #"^https?://\S+$"#, options: .regularExpression) != nil else {
             status = "주소가 올바르지 않습니다"; return
         }
-        running = true; stopping = false; progress = 0; log = []; finishedFile = nil; status = "준비 중..."
+        running = true; stopping = false; progress = 0; log = []; finishedFile = nil; savedVideos = []; status = "준비 중..."
         total = 1; current = 1; saved = 0; failed = 0; folderNote = ""; chain = nil
         logPath = NSTemporaryDirectory() + "yt-run.log"
         FileManager.default.createFile(atPath: logPath, contents: nil)
@@ -97,7 +135,8 @@ final class Downloader: ObservableObject {
     func clearScreen() {
         log = []
         guard !running else { return }
-        status = ""; progress = 0; finishedFile = nil
+        guard !converting else { return }
+        status = ""; progress = 0; finishedFile = nil; savedVideos = []
     }
 
     /// 중지: 지금 받는 영상과 남은 영상을 모두 멈춘다. 이미 끝난 영상은 그대로 저장된다.

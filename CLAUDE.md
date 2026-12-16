@@ -7,14 +7,15 @@ yt-dlp를 앱 프로세스 안의 임베디드 Python에서 실행하는 개인�
 | 경로 | 역할 |
 |---|---|
 | `project.yml` | XcodeGen 정의(번들 ID, 팀, 아이콘, Python 표준 라이브러리 설치 단계). `xcodegen generate`로 `YTDownloader.xcodeproj` 생성(git 제외) |
-| `scripts/setup.sh` | Python iOS 런타임(`Support/`)과 yt-dlp 소스(`App/app/yt_dlp`)를 받고 프로젝트 생성 |
+| `scripts/setup.sh` | Python iOS 런타임·LAME 소스(`Support/`)와 yt-dlp 소스(`App/app/yt_dlp`)를 받고 프로젝트 생성 |
 | `scripts/reinstall.sh` | 새로 빌드해 USB로 연결된 아이폰에 설치(7일 만료 연장). 서명 검증 후 설치하고 실패하면 한 번 재시도 |
 | `재설치.command` | Finder에서 더블 클릭하면 `scripts/reinstall.sh`를 터미널에서 실행 |
-| `App/Sources/ContentView.swift` | SwiftUI 화면: 붙여넣기·초기화, 주소창, 다운로드·중지, 진행률, 자동 스크롤 로그, 저장 폴더 선택 |
-| `App/Sources/Downloader.swift` | 상태 관리. 로그 파일 읽기, 영상별 합치기·저장 큐, 저장 폴더 북마크, 중지 |
+| `App/Sources/ContentView.swift` | SwiftUI 화면: 붙여넣기·초기화·MP3 추출, 주소창, 다운로드·중지, 진행률, 자동 스크롤 로그, 저장 폴더 선택 |
+| `App/Sources/Downloader.swift` | 상태 관리. 로그 파일 읽기, 영상별 합치기·저장 큐, 저장 폴더 북마크, 중지, MP3 변환(`convertAudio`) |
 | `App/Sources/PythonBridge.swift` | 임베디드 Python 초기화와 `runner.run()` 호출 |
 | `App/Sources/Merger.swift` | 영상 전용 mp4 + 음성 전용 m4a를 AVFoundation으로 하나의 mp4로 합침 |
-| `App/Sources/Bridging-Header.h` | 필요한 Python C API 8개만 직접 선언 |
+| `App/Sources/Mp3Encoder.swift` | MP3 버튼: mp4 음성을 AVAssetReader로 PCM으로 풀고 LAME(VBR V2)으로 인코딩 |
+| `App/Sources/Bridging-Header.h` | 필요한 Python C API 8개만 직접 선언, LAME `lame.h` 포함 |
 | `App/app/runner.py` | yt-dlp를 `YoutubeDL`로 직접 호출. 재생목록 순회, 진행 상황을 JSON 줄로 로그 파일에 기록 |
 | `App/app/cacert.pem` | Mozilla CA 번들(certifi에서 복사). iOS의 Python에는 CA가 없어서 필요 |
 | `docs/screenshot.png`, `docs/screenshot-progress.png` | README에 들어가는 앱 화면(시뮬레이터 캡처). 진행 화면은 저작권 문제가 없는 CC-BY 영상(`aqz-KE-bpKQ`)을 받는 중에 찍었습니다. 로그에 내 컴퓨터 경로(`Destination: /Users/...`)나 영상 제목이 보이지 않는지 확인하고 올리세요. 화면을 크게 바꾸면 다시 찍습니다: `xcrun simctl io <기기> screenshot` 후 `sips -Z 1400` |
@@ -34,6 +35,7 @@ git에서 제외하는 것(`.gitignore`): `Support/`와 `App/app/yt_dlp/`(setup.
 - **재생목록**: `runner.py`가 `extract_info(process=False)`로 목록만 읽고 영상마다 받습니다. Swift는 `chain`(Task 체인)으로 영상별 합치기·저장을 순서대로 처리하므로, Python이 다음 영상을 받는 동안 이전 영상을 합칩니다. 실패한 영상은 세고 계속 진행하며, `done` 뒤 `finalize()`가 "재생목록 완료 (N개 중 K개 저장, M개 실패)"를 표시합니다. 영상 한 개 주소는 조회 결과를 `process_ie_result`로 그대로 받아 추출을 두 번 하지 않습니다.
 - **중지**: Python 스레드는 강제 종료할 수 없으므로 `<yt-run.log>.cancel` 파일을 만들면 `runner.py`가 진행 훅에서 `DownloadCancelled`를 일으키고 영상 사이에서도 확인합니다. 이미 합쳐 저장한 영상은 남습니다.
 - **저장 폴더**: 다른 앱(nPlayer 등)의 폴더 경로는 코드로 지정할 수 없습니다. 화면의 "저장 폴더 선택"(`fileImporter`, `.folder`)으로 고른 폴더를 북마크(`UserDefaults`의 `saveFolderBookmark`)로 저장하고, 영상 하나가 끝날 때마다 `Downloader.store()`가 그 폴더로 복사한 뒤 원본을 지웁니다. 폴더를 못 쓰면 앱 폴더(`Documents`)에 남깁니다. 앱 폴더는 `UIFileSharingEnabled`로 파일 앱에 보입니다.
+- **MP3**: 다운로드가 끝나 저장된 mp4가 있으면 `MP3 추출` 버튼이 켜집니다. 누르면 `Downloader.convertAudio()`가 영상마다 `Mp3Encoder`로 같은 위치에 `제목.mp3`를 만들고 성공한 mp4는 지웁니다(실패하면 mp4를 남김). LAME 3.100(LGPL) 소스는 `scripts/setup.sh`가 `Support/lame`에 복사하고 `project.yml`이 앱 대상에 직접 컴파일합니다(`config.h`는 최소 설정을 직접 작성, x86 SSE 파일은 제외).
 
 ## 개발할 때 참고
 

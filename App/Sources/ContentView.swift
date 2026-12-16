@@ -15,6 +15,9 @@ struct ContentView: View {
                     Button("붙여넣기") { url = UIPasteboard.general.string ?? url }
                     Text("     ")
                     Button("초기화") { url = ""; dl.clearScreen() }
+                    Text("     ")
+                    Button(dl.converting ? "변환 중..." : "MP3 추출") { dl.convertAudio() }
+                        .disabled(dl.running || dl.converting || dl.savedVideos.isEmpty)
                     Spacer()
                 }
                 TextField("유튜브 영상 또는 재생목록 주소", text: $url)

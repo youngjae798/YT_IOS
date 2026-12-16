@@ -10,3 +10,5 @@ int PyRun_SimpleString(const char *command);
 PyThreadState *PyEval_SaveThread(void);
 PyGILState_STATE PyGILState_Ensure(void);
 void PyGILState_Release(PyGILState_STATE);
+// MP3 인코더(LAME): Support/lame/include
+#include "lame.h"
