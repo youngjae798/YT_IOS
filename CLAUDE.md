@@ -8,6 +8,8 @@ yt-dlp를 앱 프로세스 안의 임베디드 Python에서 실행하는 개인�
 |---|---|
 | `project.yml` | XcodeGen 정의(번들 ID, 팀, 아이콘, Python 표준 라이브러리 설치 단계). `xcodegen generate`로 `YTDownloader.xcodeproj` 생성(git 제외) |
 | `scripts/setup.sh` | Python iOS 런타임(`Support/`)과 yt-dlp 소스(`App/app/yt_dlp`)를 받고 프로젝트 생성 |
+| `scripts/reinstall.sh` | 새로 빌드해 USB로 연결된 아이폰에 설치(7일 만료 연장). 서명 검증 후 설치하고 실패하면 한 번 재시도 |
+| `재설치.command` | Finder에서 더블 클릭하면 `scripts/reinstall.sh`를 터미널에서 실행 |
 | `App/Sources/ContentView.swift` | SwiftUI 화면: 붙여넣기·초기화, 주소창, 다운로드·중지, 진행률, 자동 스크롤 로그, 저장 폴더 선택 |
 | `App/Sources/Downloader.swift` | 상태 관리. 로그 파일 읽기, 영상별 합치기·저장 큐, 저장 폴더 북마크, 중지 |
 | `App/Sources/PythonBridge.swift` | 임베디드 Python 초기화와 `runner.run()` 호출 |
@@ -42,6 +44,7 @@ git에서 제외하는 것(`.gitignore`): `Support/`와 `App/app/yt_dlp/`(setup.
 - `Install Python stdlib`는 아키텍처가 하나일 때만 동작합니다. `generic` 대상 빌드는 `ARCHS`를 하나만 지정하세요. 서명을 끄지 말고 시뮬레이터는 `CODE_SIGN_IDENTITY=-`를 씁니다.
   - 시뮬레이터(Intel Mac은 `x86_64`, Apple 실리콘은 `arm64`): `xcodebuild -project YTDownloader.xcodeproj -scheme YTDownloader -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath <경로> ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build`
   - 실기기: `-destination 'generic/platform=iOS' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES -allowProvisioningUpdates build` 후 `xcrun devicectl device install app --device <ID> <...>/Debug-iphoneos/YTDownloader.app`, 실행은 `xcrun devicectl device process launch --device <ID> <번들ID>`. `xcodebuild -destination id=`는 기기를 못 찾는 경우가 있어 `generic`+`devicectl`을 씁니다.
+- **7일 재설치**: 기존 IPA를 다시 설치해도 만료일이 늘지 않습니다(만료일이 IPA 안의 프로파일에 있음). `scripts/reinstall.sh`는 매번 `build/dd`에 새로 빌드한 `.app`을 `devicectl`로 설치합니다. 빌드 직후 첫 설치가 프레임워크 서명 오류("No code signature found")로 실패한 적이 있어 재시도를 넣었습니다(원인 미확정).
 - 새 Swift 파일이나 에셋을 추가하면 `xcodegen generate`를 다시 실행해야 프로젝트에 들어갑니다. Homebrew의 xcodegen이 설치되지 않는 macOS에서는 GitHub 릴리스 바이너리를 `~/bin`에 두고 씁니다.
 
 ### 테스트
