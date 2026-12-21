@@ -28,6 +28,8 @@ fi
 echo "기기: $DEVICE"
 
 # 2) 프로젝트 준비
+# yt_dlp 폴더는 git에 없어서(setup.sh가 채움) 지워지면 앱이 "No module named 'yt_dlp'"로 실패한다.
+[ -f App/app/yt_dlp/__init__.py ] || { echo "App/app/yt_dlp가 없어 yt-dlp를 받습니다."; scripts/update-ytdlp.sh; }
 if [ ! -d YTDownloader.xcodeproj ]; then
   command -v xcodegen >/dev/null || export PATH="$HOME/bin:$PATH"
   xcodegen generate
@@ -40,6 +42,7 @@ xcodebuild -project YTDownloader.xcodeproj -scheme YTDownloader \
 
 APP="$DD/Build/Products/Debug-iphoneos/YTDownloader.app"
 [ -d "$APP" ] || { echo "빌드 결과를 찾지 못했습니다: $APP"; exit 1; }
+[ -f "$APP/app/yt_dlp/__init__.py" ] || { echo "빌드된 앱에 yt_dlp가 없습니다: $APP/app"; exit 1; }
 
 # 4) 서명 검증 후 설치 (앱 데이터는 유지됨)
 # 빌드 직후 첫 설치가 프레임워크 서명 오류로 실패한 적이 있어, 검증하고 한 번 더 시도한다.

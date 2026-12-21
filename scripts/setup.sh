@@ -9,11 +9,8 @@ mkdir -p Support/_dl
   curl -fL -o Support/_dl/py.tgz "https://github.com/beeware/Python-Apple-support/releases/download/$PY_TAG/$PY_FILE"
   tar -xzf Support/_dl/py.tgz -C Support
 }
-# yt-dlp는 순수 Python 소스(zip)로 앱 번들에 넣는다. 업데이트하려면 이 스크립트를 다시 실행.
-rm -rf App/app/yt_dlp
-curl -fL -o Support/_dl/yt-dlp.tar.gz https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.tar.gz
-tar -xzf Support/_dl/yt-dlp.tar.gz -C Support/_dl
-cp -R Support/_dl/yt-dlp/yt_dlp App/app/yt_dlp
+# yt-dlp는 순수 Python 소스로 앱 번들에 넣는다. 업데이트만 하려면 scripts/update-ytdlp.sh를 실행.
+scripts/update-ytdlp.sh
 # MP3 인코더 LAME 3.100 (LGPL): 필요한 소스만 Support/lame에 복사해 앱에 직접 컴파일해 넣는다.
 [ -d Support/lame/src ] || {
   curl -fL -o Support/_dl/lame.tgz https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz
