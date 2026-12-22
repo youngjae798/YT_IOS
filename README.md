@@ -7,7 +7,7 @@ yt-dlp를 아이폰 앱 안에서 직접 실행해 유튜브 영상(MP4)을 아�
   <img src="docs/screenshot-progress.png" alt="다운로드 진행 화면" width="260">
 </p>
 
-<sub>진행 화면은 Blender Foundation의 CC-BY 영상 「Big Buck Bunny」를 받는 모습입니다.</sub>
+<sub>아이폰 실기기에서 찍은 화면입니다. 진행 화면은 Blender Foundation의 CC-BY 영상 「Big Buck Bunny」를 받는 모습입니다.</sub>
 
 ## 설치
 
