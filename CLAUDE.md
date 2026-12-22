@@ -19,7 +19,7 @@ yt-dlp를 앱 프로세스 안의 임베디드 Python에서 실행하는 개인�
 | `App/Sources/Bridging-Header.h` | 필요한 Python C API 8개만 직접 선언, LAME `lame.h` 포함 |
 | `App/app/runner.py` | yt-dlp를 `YoutubeDL`로 직접 호출. 재생목록 순회, 진행 상황을 JSON 줄로 로그 파일에 기록 |
 | `App/app/cacert.pem` | Mozilla CA 번들(certifi에서 복사). iOS의 Python에는 CA가 없어서 필요 |
-| `docs/screenshot.png`, `docs/screenshot-progress.png` | README에 들어가는 앱 화면(아이폰 실기기 캡처, AirDrop으로 받아 `sips -Z 1400`). 진행 화면은 저작권 문제가 없는 CC-BY 영상(`aqz-KE-bpKQ`)을 받는 중에 찍었습니다. 로그에 내 컴퓨터 경로(`Destination: /Users/...`)나 다른 영상 영상 제목이 보이지 않는지 확인하고 올리세요. 화면을 크게 바꾸면 다시 찍습니다: `xcrun simctl io <기기> screenshot` 후 `sips -Z 1400` |
+| `docs/screenshot.png`, `docs/screenshot-progress.png` | README에 들어가는 앱 화면(아이폰 실기기 캡처, AirDrop으로 받아 `sips -Z 1400`). 진행 화면은 저작권 문제가 없는 CC-BY 영상(`aqz-KE-bpKQ`)을 받는 중에 찍었습니다. 로그에 내 컴퓨터 경로(`Destination: /Users/...`)나 저작권 있는 다른 영상의 제목이 보이지 않는지 확인하고 올리세요. 화면을 크게 바꾸면 다시 찍습니다(`devicectl`에는 화면 캡처가 없어 아이폰에서 직접 찍어 보냅니다. 기기 없이는 `xcrun simctl io <기기> screenshot`) |
 | `LICENSE` | MIT 라이선스(저작권자는 GitHub 계정 이름 youngjae798) |
 | `App/Assets.xcassets` | 앱 아이콘(YouTube 로고 모양 + 아래 화살표, 1024px 한 장) |
 
