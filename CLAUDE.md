@@ -9,7 +9,8 @@ yt-dlp를 앱 프로세스 안의 임베디드 Python에서 실행하는 개인�
 | `project.yml` | XcodeGen 정의(번들 ID, 팀, 아이콘, Python 표준 라이브러리 설치 단계). `xcodegen generate`로 `YTDownloader.xcodeproj` 생성(git 제외) |
 | `scripts/setup.sh` | Python iOS 런타임·LAME 소스(`Support/`)를 받고 `update-ytdlp.sh`로 yt-dlp 소스(`App/app/yt_dlp`)를 받은 뒤 프로젝트 생성 |
 | `scripts/update-ytdlp.sh` | yt-dlp 최신 소스를 받아 `App/app/yt_dlp`를 교체. 다 받은 뒤에 바꾸므로 실패해도 기존 폴더가 남고, 네트워크가 안 되면 `Support/_dl/yt-dlp`를 씀. yt-dlp 업데이트할 때도 이것만 실행 |
-| `scripts/reinstall.sh` | 새로 빌드해 USB로 연결된 아이폰에 설치(7일 만료 연장). `App/app/yt_dlp`가 없으면 먼저 받고, 빌드된 앱에 yt_dlp가 들어갔는지 확인. 서명 검증 후 설치하고 실패하면 한 번 재시도 |
+| `scripts/reinstall.sh` | 새로 빌드해 USB로 연결된 아이폰에 설치(7일 만료 연장). `App/app/yt_dlp`가 없으면 먼저 받고, 빌드된 앱에 yt_dlp가 들어갔는지 확인. 빌드 전에 이전 `.app`을 지워 새로 서명하고, 서명 검증 후 설치하며 실패하면 한 번 재시도. 빌드 전에 `devicectl`로 기기 연결을 확인해 `unavailable`이면 `make-ipa.sh`+`ideviceinstaller`로 설치. 끝나면 프로파일 만료일 표시 |
+| `scripts/make-ipa.sh` | Release로 빌드해 `.app`을 `Payload/`에 넣고 zip으로 묶어 `build/YTDownloader.ipa`를 만듦(exportArchive 없음). AltServer·Sideloadly가 다시 서명하므로 이걸로 충분. `reinstall.sh`가 Xcode로 기기에 연결하지 못할 때 이걸로 만든 IPA를 `ideviceinstaller`로 설치 |
 | `재설치.command` | Finder에서 더블 클릭하면 `scripts/reinstall.sh`를 터미널에서 실행 |
 | `App/Sources/ContentView.swift` | SwiftUI 화면: 붙여넣기·초기화·MP3 추출, 주소창, 다운로드·중지, 진행률, 자동 스크롤 로그, 저장 폴더 선택 |
 | `App/Sources/Downloader.swift` | 상태 관리. 로그 파일 읽기, 영상별 합치기·저장 큐, 저장 폴더 북마크, 중지, MP3 변환(`convertAudio`) |
@@ -47,7 +48,9 @@ git에서 제외하는 것(`.gitignore`): `Support/`와 `App/app/yt_dlp/`(setup.
 - `Install Python stdlib`는 아키텍처가 하나일 때만 동작합니다. `generic` 대상 빌드는 `ARCHS`를 하나만 지정하세요. 서명을 끄지 말고 시뮬레이터는 `CODE_SIGN_IDENTITY=-`를 씁니다.
   - 시뮬레이터(Intel Mac은 `x86_64`, Apple 실리콘은 `arm64`): `xcodebuild -project YTDownloader.xcodeproj -scheme YTDownloader -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath <경로> ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- build`
   - 실기기: `-destination 'generic/platform=iOS' ARCHS=arm64 ONLY_ACTIVE_ARCH=YES -allowProvisioningUpdates build` 후 `xcrun devicectl device install app --device <ID> <...>/Debug-iphoneos/YTDownloader.app`, 실행은 `xcrun devicectl device process launch --device <ID> <번들ID>`. `xcodebuild -destination id=`는 기기를 못 찾는 경우가 있어 `generic`+`devicectl`을 씁니다.
-- **7일 재설치**: 기존 IPA를 다시 설치해도 만료일이 늘지 않습니다(만료일이 IPA 안의 프로파일에 있음). `scripts/reinstall.sh`는 매번 `build/dd`에 새로 빌드한 `.app`을 `devicectl`로 설치합니다. 빌드 직후 첫 설치가 프레임워크 서명 오류("No code signature found")로 실패한 적이 있어 재시도를 넣었습니다(원인 미확정).
+- **7일 재설치**: 기존 IPA를 다시 설치해도 만료일이 늘지 않습니다(만료일이 IPA 안의 프로파일에 있음). `scripts/reinstall.sh`는 매번 `build/dd`에 새로 빌드한 `.app`을 `devicectl`로 설치합니다. 빌드 직후 첫 설치가 프레임워크 서명 오류("No code signature found")로 실패한 적이 있어 재시도를 넣었습니다.
+  - **서명 어긋남**: 증분 빌드에서 Swift가 바뀌지 않으면 Xcode가 앱 서명을 건너뛰는데, `Install Python stdlib`는 매번 프레임워크를 다시 복사·서명해 앱 서명과 어긋납니다(`codesign --verify`: "a sealed resource is missing or invalid", 프레임워크마다 "file modified"). 그래서 `reinstall.sh`·`make-ipa.sh`는 빌드 전에 이전 `.app`을 지웁니다. 위 "No code signature found"도 이것이었을 가능성이 있습니다.
+  - **기기 연결 안 됨**: USB로 꽂혀 있는데 `devicectl`에서 기기가 `unavailable`(tunnelState)이라 빌드 뒤 설치가 "The specified device was not found"로 실패한 적이 있습니다(원인 미확정, 나중에 저절로 `connected`가 됨. iOS 27.3 + Xcode 16.2도 정상 설치됨). 그래서 빌드 전에 상태를 확인하고, 연결되지 않으면 `make-ipa.sh`로 IPA를 만들어 `ideviceinstaller`로 설치합니다. 이건 Xcode의 개발 연결이 아닌 일반 USB 연결(lockdown)이라 그대로 설치되고, Xcode가 만든 프로파일에 기기가 들어 있어 다시 서명할 필요도 없습니다. 이 방법으로는 앱을 Mac에서 실행할 수 없습니다.
 - **`No module named 'yt_dlp'`**: `App/app/yt_dlp`는 git에 없어서 폴더가 지워진 채 빌드하면 앱에 yt-dlp가 빠집니다(실제로 있었던 일, 지워진 원인은 미확정). 예전 `setup.sh`는 폴더를 지운 뒤 다운로드해서 받기가 실패하면 폴더가 없는 채로 끝날 수 있었습니다. 지금은 `update-ytdlp.sh`가 다 받은 뒤에 바꾸고, `reinstall.sh`가 빌드 전후로 yt_dlp가 있는지 확인합니다.
 - 새 Swift 파일이나 에셋을 추가하면 `xcodegen generate`를 다시 실행해야 프로젝트에 들어갑니다. Homebrew의 xcodegen이 설치되지 않는 macOS에서는 GitHub 릴리스 바이너리를 `~/bin`에 두고 씁니다.
 

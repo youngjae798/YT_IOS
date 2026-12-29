@@ -20,6 +20,10 @@ yt-dlp를 아이폰 앱 안에서 직접 실행해 유튜브 영상(MP4)을 아�
 
 Xcode에서 바로 실행하지 않고 `.ipa` 파일로 설치하고 싶을 때의 방법입니다. 위 설치 2~3단계(`setup.sh`, 번들 ID·팀 변경)를 먼저 마칩니다.
 
+간단히 `scripts/make-ipa.sh`를 실행하면 Release로 빌드해 `build/YTDownloader.ipa`를 만듭니다. 빌드한 `.app`을 `Payload/`에 넣어 묶기만 하므로 `export.plist`가 필요 없습니다. AltServer·Sideloadly 같은 사이드로딩 도구로 설치할 때 쓰세요(그 도구들이 본인 Apple ID로 다시 서명합니다). `재설치.command`는 Xcode가 아이폰에 연결하지 못하면 이 스크립트로 IPA를 만들어 `ideviceinstaller`(`brew install ideviceinstaller`)로 설치합니다.
+
+Xcode의 archive·export로 직접 만들려면:
+
 ```sh
 xcodegen generate
 xcodebuild -project YTDownloader.xcodeproj -scheme YTDownloader \
@@ -70,7 +74,8 @@ scripts/reinstall.sh            # 연결된 첫 번째 아이폰
 scripts/reinstall.sh <기기 ID>  # 기기가 여러 대일 때 (xcrun devicectl list devices)
 ```
 
-- 자동 실행은 없습니다. 실행할 때마다 재설치하고 만료일을 오늘부터 7일 뒤로 늘리므로, 만료 전에 직접 실행하면 됩니다.
+- Xcode가 아이폰에 연결하지 못하면(USB로 꽂혀 있는데 `devicectl`에서 `unavailable`인 경우가 있었습니다) 빌드 전에 알아채고, `scripts/make-ipa.sh`로 IPA를 만들어 `ideviceinstaller`로 설치합니다. 이 방법은 Xcode의 개발 연결 없이 USB로 바로 설치하며, 다시 서명할 필요가 없습니다. 미리 `brew install ideviceinstaller`로 설치해 두세요. 이렇게 설치했을 때는 아이폰에서 앱을 직접 엽니다.
+- 자동 실행은 없습니다. 실행할 때마다 재설치하고 만료일을 오늘부터 7일 뒤로 늘리므로, 만료 전에 직접 실행하면 됩니다. 끝나면 앱을 쓸 수 있는 마지막 날을 보여 줍니다.
 - 기존 IPA를 다시 설치해도 만료일이 늘지 않아서 매번 빌드합니다. 약 1분 걸립니다.
 - 위 설치 2~3단계(`setup.sh`, 번들 ID·팀 변경)가 끝나 있어야 합니다.
 - `App/app/yt_dlp` 폴더(git에 없음)가 없으면 먼저 yt-dlp를 받습니다. 빌드한 앱에 yt_dlp가 빠져 있으면 설치하지 않고 멈춥니다. 이 폴더가 빠진 채로 설치하면 앱에서 다운로드가 `No module named 'yt_dlp'`로 실패합니다.
