@@ -199,9 +199,19 @@ final class Downloader: ObservableObject {
         else { status = "실패" }
     }
 
+    /// yt-dlp 진행 줄: "[download]" 뒤에 숫자(퍼센트·받은 크기)가 온다. "Destination:" 같은 줄은 아님
+    private static func isProgress(_ s: String) -> Bool {
+        guard s.hasPrefix("[download]") else { return false }
+        return s.dropFirst("[download]".count).first(where: { $0 != " " })?.isNumber ?? false
+    }
+
     private func handle(_ e: LogEvent) {
         switch e.k {
-        case "log": log.append(e.m ?? ""); if log.count > 200 { log.removeFirst() }
+        case "log":
+            let m = e.m ?? ""
+            // 진행 줄("[download]  12.3% of ...")은 계속 쌓지 않고 마지막 줄 하나만 바꾼다
+            if Self.isProgress(m), let last = log.last, Self.isProgress(last) { log[log.count - 1] = m }
+            else { log.append(m); if log.count > 200 { log.removeFirst() } }
         case "playlist":
             total = e.n ?? 1
             log.append("재생목록: \(e.title ?? "") (\(total)개)")

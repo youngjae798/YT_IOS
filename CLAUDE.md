@@ -13,7 +13,7 @@ yt-dlp를 앱 프로세스 안의 임베디드 Python에서 실행하는 개인�
 | `scripts/make-ipa.sh` | Release로 빌드해 `.app`을 `Payload/`에 넣고 zip으로 묶어 `build/YTDownloader.ipa`를 만듦(exportArchive 없음). AltServer·Sideloadly가 다시 서명하므로 이걸로 충분. `reinstall.sh`가 Xcode로 기기에 연결하지 못할 때 이걸로 만든 IPA를 `ideviceinstaller`로 설치 |
 | `재설치.command` | Finder에서 더블 클릭하면 `scripts/reinstall.sh`를 터미널에서 실행 |
 | `App/Sources/ContentView.swift` | SwiftUI 화면: 붙여넣기·초기화·MP3 추출, 주소창, 다운로드·중지, 진행률, 자동 스크롤 로그, 저장 폴더 선택 |
-| `App/Sources/Downloader.swift` | 상태 관리. 로그 파일 읽기, 영상별 합치기·저장 큐, 저장 폴더 북마크, 중지, MP3 변환(`convertAudio`) |
+| `App/Sources/Downloader.swift` | 상태 관리. 로그 파일 읽기(yt-dlp 진행 줄은 마지막 한 줄만 교체, `isProgress`), 영상별 합치기·저장 큐, 저장 폴더 북마크, 중지, MP3 변환(`convertAudio`) |
 | `App/Sources/PythonBridge.swift` | 임베디드 Python 초기화와 `runner.run()` 호출 |
 | `App/Sources/Merger.swift` | 영상 전용 mp4 + 음성 전용 m4a를 AVFoundation으로 하나의 mp4로 합침 |
 | `App/Sources/Mp3Encoder.swift` | MP3 버튼: mp4 음성을 AVAssetReader로 PCM으로 풀고 LAME(VBR V2)으로 인코딩 |
@@ -30,6 +30,7 @@ git에서 제외하는 것(`.gitignore`): `Support/`와 `App/app/yt_dlp/`(setup.
 
 - iOS는 서브프로세스를 막으므로 `Py_InitializeEx`로 앱 안에서 Python을 띄우고 `PyRun_SimpleString`으로 `runner.run()`을 호출합니다. 백그라운드 스레드에서 GIL을 잡고 실행합니다.
 - `runner.py`는 진행 상황을 한 줄에 JSON 하나씩 임시 폴더의 `yt-run.log`에 씁니다. Swift는 이 파일을 0.3초마다 읽어 반영합니다.
+  - 로그 화면: `MultilineLogger`가 진행 줄(`[download]` 뒤에 숫자)을 `logger.debug`로 매번 보내므로, `Downloader.handle`이 마지막 줄도 진행 줄이면 새로 붙이지 않고 바꿉니다. `[download] Destination:` 같은 줄은 그대로 남습니다.
   - 이벤트: `log`, `playlist`(제목·개수), `progress`(전체 진행률·현재 번호), `item`(영상 하나 완료, 받은 파일 경로), `item_fail`, `done`(개수·실패·중지 여부), `error`(치명적 오류).
 - 파이썬 표준 라이브러리는 빌드 단계(`Install Python stdlib`)가 `utils.sh`의 `install_python Support/Python.xcframework app`으로 번들에 넣고 서명합니다.
 - yt-dlp 옵션: `format = bv*[ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[ext=mp4]/b`, `noplaylist`, `ignoreerrors`. `noplaylist`는 `watch?v=..&list=..` 주소를 영상 하나로 처리하고, `/playlist?list=..` 주소에는 영향이 없습니다.
